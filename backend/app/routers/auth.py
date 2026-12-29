@@ -540,7 +540,7 @@ def delete_account(
     now = utcnow()
     user.is_active = False
     user.deleted_at = now
-    user.email = f"deleted-{user.id}@anonymized.homiego.local"
+    user.email = f"deleted-{user.id}@anonymized.example.com"
     user.password_hash = hash_password(generate_secure_token(32))
     if user.profile:
         user.profile.first_name = "Former"

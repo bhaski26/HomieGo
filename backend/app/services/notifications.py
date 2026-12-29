@@ -49,7 +49,7 @@ def create_notification(
     # Optionally send privacy-safe email notification (never leaking raw private message body)
     if allow_email and settings and settings.notify_email:
         user = db.get(User, user_id)
-        if user and user.email and not user.email.endswith("@demo.homiego.local"):
+        if user and user.email and not user.email.endswith("@demo.homiego.example.com"):
             safe_body = (
                 "You have a new notification on HomieGo. Sign in to view details."
                 if notif_type == "new_message"

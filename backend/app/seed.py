@@ -116,7 +116,7 @@ def run() -> None:
                 drinking,
                 pets,
             ) = row
-            email = f"{first.lower()}@demo.homiego.local"
+            email = f"{first.lower()}@demo.homiego.example.com"
             user = db.scalar(select(User).where(User.email == email))
             if not user:
                 user = User(
