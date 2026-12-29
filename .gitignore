@@ -4,8 +4,14 @@ venv/
 __pycache__/
 .pytest_cache/
 .env
+.env.local
 .env.*
 !.env.example
 dist/
 build/
 *.pyc
+
+# Local databases
+*.db
+*.sqlite
+*.sqlite3
