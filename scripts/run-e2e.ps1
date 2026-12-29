@@ -21,6 +21,7 @@ Write-Host "Running Alembic migrations and seeding isolated E2E DB..." -Foregrou
 Push-Location (Join-Path $root "backend")
 ..\.venv\Scripts\python.exe -m alembic upgrade head
 ..\.venv\Scripts\python.exe -m app.seed
+..\.venv\Scripts\python.exe -m app.cli create-admin --email admin.audit@homiego.example.com --password AuditAdminPass123! --first-name AuditAdmin
 Pop-Location
 
 $pyExe = Join-Path $root ".venv\Scripts\python.exe"

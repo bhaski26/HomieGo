@@ -759,7 +759,8 @@ img {
   display: none;
 }
 
-.mobile-menu-btn {
+.mobile-menu-btn,
+.mobile-filter-btn {
   display: none;
 }
 
@@ -1090,6 +1091,12 @@ img {
   .settings-layout,
   .pub-footer-grid {
     grid-template-columns: 1fr;
+  }
+  .desktop-filters {
+    display: none;
+  }
+  .mobile-filter-btn {
+    display: inline-flex;
   }
 }
 

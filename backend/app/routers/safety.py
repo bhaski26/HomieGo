@@ -6,7 +6,7 @@ from ..core.email import send_email
 from ..core.rate_limit import check_rate_limit, client_ip
 from ..core.security import get_current_user, get_optional_user, log_audit
 from ..database import get_db
-from ..models import BlockedUser, Connection, ContactMessage, Report, User
+from ..models import BlockedUser, Connection, ContactMessage, Conversation, Message, Property, Report, User
 from ..schemas import BlockUserIn, ContactIn, ReportCreateIn
 
 router = APIRouter(tags=["Safety, Reports & Contact"])
@@ -108,8 +108,21 @@ def create_report(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    if data.target_type == "user" and data.target_id == user.id:
-        raise HTTPException(status_code=400, detail="Cannot report yourself")
+    if data.target_type == "user":
+        if data.target_id == user.id:
+            raise HTTPException(status_code=400, detail="Cannot report yourself")
+        if not db.get(User, data.target_id):
+            raise HTTPException(status_code=404, detail="Reported user not found")
+    elif data.target_type == "property":
+        if not db.get(Property, data.target_id):
+            raise HTTPException(status_code=404, detail="Reported property not found")
+    elif data.target_type == "message":
+        msg = db.get(Message, data.target_id)
+        if not msg:
+            raise HTTPException(status_code=404, detail="Reported message not found")
+        conv = db.get(Conversation, msg.conversation_id)
+        if not conv or user.id not in (conv.member_ids or []):
+            raise HTTPException(status_code=403, detail="Not permitted to report this message")
 
     report = Report(
         reporter_id=user.id,

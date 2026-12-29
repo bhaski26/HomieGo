@@ -267,7 +267,7 @@ export default function DiscoverPage() {
         </div>
         <button
           type="button"
-          className="btn btn-secondary btn-sm mobile-menu-btn"
+          className="btn btn-secondary btn-sm mobile-filter-btn"
           onClick={() => setMobileFiltersOpen((v) => !v)}
         >
           <Filter size={15} /> {mobileFiltersOpen ? "Hide filters" : "Filters"}

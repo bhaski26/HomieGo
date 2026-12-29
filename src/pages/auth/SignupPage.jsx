@@ -22,10 +22,10 @@ const signupSchema = z
       .regex(/[^A-Za-z0-9]/, "Include at least one special character"),
     confirm_password: z.string(),
     accepted_terms: z.literal(true, {
-      errorMap: () => ({ message: "You must accept the Terms of Service" }),
+      message: "You must accept the Terms of Service",
     }),
     accepted_privacy: z.literal(true, {
-      errorMap: () => ({ message: "You must acknowledge the Privacy Policy" }),
+      message: "You must acknowledge the Privacy Policy",
     }),
   })
   .refine((d) => d.password === d.confirm_password, {

@@ -47,7 +47,11 @@ export default function MessagesPage() {
 
   const { data: messages = [], isLoading: loadingMsgs } = useQuery({
     queryKey: ["messages", selectedId],
-    queryFn: () => api.messaging.messages(selectedId),
+    queryFn: async () => {
+      const rows = await api.messaging.messages(selectedId);
+      queryClient.invalidateQueries({ queryKey: ["conversations"] });
+      return rows;
+    },
     enabled: Boolean(selectedId),
   });
 
@@ -66,13 +70,15 @@ export default function MessagesPage() {
 
         ws.onopen = () => {
           attempt = 0;
-          setWsConnected(true);
+          ws.send(JSON.stringify({ type: "auth", token }));
         };
 
         ws.onmessage = (ev) => {
           try {
             const payload = JSON.parse(ev.data);
-            if (payload.type === "message" && payload.message) {
+            if (payload.type === "auth_ok") {
+              setWsConnected(true);
+            } else if (payload.type === "message" && payload.message) {
               const cid = payload.message.conversation_id;
               queryClient.setQueryData(["messages", cid], (old = []) => {
                 if (old.some((m) => m.id === payload.message.id)) return old;

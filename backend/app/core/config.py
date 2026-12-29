@@ -78,5 +78,7 @@ def validate_production_settings() -> None:
         errors.append("DATABASE_URL must point to PostgreSQL in production.")
     if "*" in CORS_ORIGINS:
         errors.append("CORS_ORIGINS cannot contain wildcard '*' when credentials are enabled.")
+    if COOKIE_SAMESITE == "none" and not COOKIE_SECURE:
+        errors.append("COOKIE_SECURE must be true when COOKIE_SAMESITE=none.")
     if errors:
         raise RuntimeError("Invalid production configuration: " + " ".join(errors))

@@ -212,6 +212,16 @@ def update_chore(
     chore = db.get(Chore, chore_id)
     if not chore or chore.household_id != household_id:
         raise HTTPException(status_code=404, detail="Chore not found")
+    if data.assigned_to:
+        active = db.scalar(
+            select(HouseholdMember).where(
+                HouseholdMember.household_id == household_id,
+                HouseholdMember.user_id == data.assigned_to,
+                HouseholdMember.left_at.is_(None),
+            )
+        )
+        if not active:
+            raise HTTPException(status_code=400, detail="Assignee must be an active household member")
 
     prev_assignee = chore.assigned_to
     for key, value in data.model_dump(exclude_unset=True).items():
@@ -312,6 +322,16 @@ def create_bill(
     db: Session = Depends(get_db),
 ):
     hh, _ = require_household_member(db, household_id, user.id)
+    if data.responsible_user_id:
+        active = db.scalar(
+            select(HouseholdMember).where(
+                HouseholdMember.household_id == household_id,
+                HouseholdMember.user_id == data.responsible_user_id,
+                HouseholdMember.left_at.is_(None),
+            )
+        )
+        if not active:
+            raise HTTPException(status_code=400, detail="Responsible member must be an active household member")
     bill = Bill(
         household_id=hh.id,
         title=data.title.strip(),

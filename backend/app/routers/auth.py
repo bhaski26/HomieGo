@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 
 from ..core.config import (
     ACCESS_TOKEN_MINUTES,
+    CSRF_COOKIE_NAME,
     EMAIL_VERIFY_TOKEN_HOURS,
     FRONTEND_URL,
     PASSWORD_RESET_TOKEN_HOURS,
@@ -27,6 +28,7 @@ from ..core.security import (
     set_auth_cookies,
     validate_password_strength,
     verify_csrf_header,
+    verify_origin_allowed,
     verify_password,
 )
 from ..database import get_db, utcnow
@@ -201,6 +203,17 @@ def login(
     )
 
 
+@router.get("/csrf")
+def get_csrf_token(request: Request):
+    """
+    Expose the current session's double-submit CSRF token to CORS-allowed origins.
+    Enables seamless session refresh across separate frontend/backend domains (e.g. Vercel + Render)
+    where document.cookie on the frontend domain cannot read backend-scoped cookies.
+    """
+    verify_origin_allowed(request)
+    return {"csrf_token": request.cookies.get(CSRF_COOKIE_NAME)}
+
+
 @router.post("/refresh", response_model=TokenOut)
 def refresh_session(
     request: Request,
@@ -265,6 +278,7 @@ def refresh_session(
 def logout(
     request: Request,
     response: Response,
+    current_sid: str | None = Depends(get_current_session_id),
     db: Session = Depends(get_db),
 ):
     raw_refresh = request.cookies.get(REFRESH_COOKIE_NAME)
@@ -273,6 +287,12 @@ def logout(
         session = db.scalar(
             select(AuthSession).where(AuthSession.refresh_token_hash == hash_token(raw_refresh))
         )
+        if session and session.revoked_at is None:
+            session.revoked_at = utcnow()
+            log_audit(db, "auth.logout", actor_id=session.user_id, ip_address=client_ip(request))
+            db.commit()
+    elif current_sid:
+        session = db.get(AuthSession, current_sid)
         if session and session.revoked_at is None:
             session.revoked_at = utcnow()
             log_audit(db, "auth.logout", actor_id=session.user_id, ip_address=client_ip(request))

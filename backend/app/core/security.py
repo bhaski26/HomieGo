@@ -18,6 +18,7 @@ from .config import (
     COOKIE_DOMAIN,
     COOKIE_SAMESITE,
     COOKIE_SECURE,
+    CORS_ORIGINS,
     CSRF_COOKIE_NAME,
     REFRESH_COOKIE_NAME,
     REFRESH_TOKEN_DAYS,
@@ -152,7 +153,14 @@ def clear_auth_cookies(response: Response) -> None:
     response.delete_cookie(key=CSRF_COOKIE_NAME, path="/", domain=COOKIE_DOMAIN)
 
 
+def verify_origin_allowed(request: Request) -> None:
+    origin = request.headers.get("origin")
+    if origin and origin.rstrip("/") not in [o.rstrip("/") for o in CORS_ORIGINS]:
+        raise HTTPException(status_code=403, detail="Origin not allowed")
+
+
 def verify_csrf_header(request: Request) -> None:
+    verify_origin_allowed(request)
     cookie_csrf = request.cookies.get(CSRF_COOKIE_NAME)
     header_csrf = request.headers.get("x-csrf-token")
     if not cookie_csrf or not header_csrf or not secrets.compare_digest(cookie_csrf, header_csrf):

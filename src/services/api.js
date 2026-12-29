@@ -50,12 +50,36 @@ function buildQuery(params = {}) {
   return str ? `?${str}` : "";
 }
 
+async function ensureCsrfToken() {
+  const existing = readCsrfCookie();
+  if (existing) return existing;
+  try {
+    const res = await fetch(`${API_BASE_URL}/auth/csrf`, {
+      method: "GET",
+      credentials: "include",
+      headers: { Accept: "application/json" },
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    if (data?.csrf_token) {
+      csrfToken = data.csrf_token;
+      return csrfToken;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 async function attemptRefresh() {
   if (refreshPromise) return refreshPromise;
-  const csrf = readCsrfCookie();
-  if (!csrf) return null;
 
   refreshPromise = (async () => {
+    const csrf = await ensureCsrfToken();
+    if (!csrf) {
+      refreshPromise = null;
+      return null;
+    }
     try {
       const res = await fetch(`${API_BASE_URL}/auth/refresh`, {
         method: "POST",
@@ -136,7 +160,7 @@ export async function request(endpoint, options = {}, { retryAuth = true } = {})
 
 export function getWebSocketUrl() {
   const wsBase = API_BASE_URL.replace(/^http/, "ws");
-  return `${wsBase}/ws/messages?token=${encodeURIComponent(accessToken || "")}`;
+  return `${wsBase}/ws/messages`;
 }
 
 export const api = {
@@ -163,7 +187,7 @@ export const api = {
       return attemptRefresh();
     },
     async logout() {
-      const csrf = readCsrfCookie();
+      const csrf = await ensureCsrfToken();
       try {
         await request(
           "/auth/logout",

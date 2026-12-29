@@ -1,3 +1,4 @@
+import asyncio
 from collections import defaultdict
 from fastapi import APIRouter, Depends, HTTPException, Query, WebSocket, WebSocketDisconnect
 from sqlalchemy import desc, or_, select
@@ -322,14 +323,24 @@ async def send_message(
 
 @router.websocket("/ws/messages")
 async def websocket_messages(websocket: WebSocket):
-    token = websocket.query_params.get("token")
-    if not token:
+    """
+    Authenticate WebSocket via first JSON auth frame (`{"type": "auth", "token": "<JWT>"}`)
+    so Bearer JWTs are never exposed in URL query strings or reverse-proxy access logs.
+    """
+    await websocket.accept()
+    try:
+        first_frame = await asyncio.wait_for(websocket.receive_json(), timeout=5.0)
+    except Exception:
+        await websocket.close(code=4401)
+        return
+
+    if not isinstance(first_frame, dict) or first_frame.get("type") != "auth" or not first_frame.get("token"):
         await websocket.close(code=4401)
         return
 
     db = SessionLocal()
     try:
-        user = authenticate_ws_token(token, db)
+        user = authenticate_ws_token(str(first_frame["token"]), db)
         if not user:
             await websocket.close(code=4401)
             return
@@ -337,7 +348,8 @@ async def websocket_messages(websocket: WebSocket):
     finally:
         db.close()
 
-    await ws_manager.connect(user_id, websocket)
+    ws_manager._sockets[user_id].add(websocket)
+    await websocket.send_json({"type": "auth_ok", "user_id": user_id})
     try:
         while True:
             event = await websocket.receive_json()

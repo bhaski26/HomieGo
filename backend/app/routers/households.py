@@ -207,7 +207,7 @@ def get_household_overview(
                 "currency": e.currency,
                 "category": e.category,
                 "paid_by": e.paid_by,
-                "expense_date": e.expense_date.isoformat(),
+                "expense_date": e.expense_date.isoformat() if e.expense_date else None,
                 "is_reversed": e.is_reversed,
             }
             for e in expenses[:5]

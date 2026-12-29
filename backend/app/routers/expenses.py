@@ -200,9 +200,13 @@ def update_expense(
     db: Session = Depends(get_db),
 ):
     hh, member = require_household_member(db, household_id, user.id)
+    if hh.is_archived:
+        raise HTTPException(status_code=400, detail="Cannot edit expenses in an archived household")
     exp = db.get(Expense, expense_id)
     if not exp or exp.household_id != household_id:
         raise HTTPException(status_code=404, detail="Expense not found")
+    if exp.is_reversed:
+        raise HTTPException(status_code=400, detail="Cannot edit a reversed expense")
     if exp.paid_by != user.id and member.role not in ("owner", "admin"):
         raise HTTPException(status_code=403, detail="Only the payer or household admin can edit this expense")
 
@@ -277,7 +281,9 @@ def reverse_or_delete_expense(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    _, member = require_household_member(db, household_id, user.id)
+    hh, member = require_household_member(db, household_id, user.id)
+    if hh.is_archived:
+        raise HTTPException(status_code=400, detail="Cannot modify expenses in an archived household")
     exp = db.get(Expense, expense_id)
     if not exp or exp.household_id != household_id:
         raise HTTPException(status_code=404, detail="Expense not found")
@@ -297,7 +303,9 @@ async def upload_expense_receipt(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    _, member = require_household_member(db, household_id, user.id)
+    hh, member = require_household_member(db, household_id, user.id)
+    if hh.is_archived:
+        raise HTTPException(status_code=400, detail="Cannot modify expenses in an archived household")
     exp = db.get(Expense, expense_id)
     if not exp or exp.household_id != household_id:
         raise HTTPException(status_code=404, detail="Expense not found")
@@ -403,18 +411,20 @@ def record_settlement(
     db: Session = Depends(get_db),
 ):
     hh, _ = require_household_member(db, household_id, user.id)
+    if hh.is_archived:
+        raise HTTPException(status_code=400, detail="Cannot record settlements in an archived household")
     if data.payer_id == data.payee_id:
         raise HTTPException(status_code=400, detail="Payer and payee must be different members")
 
-    active_ids = set(
+    # Allow settling with current or former household members who hold a historical balance
+    ever_member_ids = set(
         db.scalars(
             select(HouseholdMember.user_id).where(
                 HouseholdMember.household_id == household_id,
-                HouseholdMember.left_at.is_(None),
             )
         ).all()
     )
-    if data.payer_id not in active_ids or data.payee_id not in active_ids:
+    if data.payer_id not in ever_member_ids or data.payee_id not in ever_member_ids:
         raise HTTPException(status_code=400, detail="Both members must belong to the household")
 
     settlement = Settlement(
