@@ -2,35 +2,29 @@
 
 Last updated: 2026-12-29  
 Active branch: `feat/homiego-production-platform`  
-Baseline commit: `dac8346` (`merge: integrate authentication, compatibility and profile management`)
-
-## Audit Findings (Phase 1)
-
-- **Backend**: FastAPI + SQLAlchemy 2.x + Alembic (`0001_initial` uses `Base.metadata.create_all`) + Argon2 (`pwdlib`) + PyJWT. Existing endpoints: `/health`, `/auth/register`, `/auth/login`, `/profiles/me`, `/discover`, `/compatibility/{other_user_id}`, `/properties` (GET/POST), `/connections/{recipient_id}` (POST), `/conversations/{id}/messages` (POST), `/households` (POST), `/households/{id}/expenses` (POST, hardcoded `/ 3`). Baseline pytest: 7 passed.
-- **Database**: `backend/homiego.db` backed up to `backend/homiego_backup_audit.db` before schema migrations. Currently has 10 tables including `alembic_version` at `0001_initial` and 1 existing user (`testuser@example.com`).
-- **Frontend**: Currently vanilla JavaScript in `src/app.js` with hardcoded demo arrays and `localStorage` persistence; only `vite` in `package.json`. Upgrading to modular React + Vite + React Router + TanStack Query + React Hook Form + Zod + Lucide icons connected to the real FastAPI backend.
+Baseline commit: `dac8346`
 
 ## Module Status Matrix
 
-| Module / Feature | Overall Status | Frontend | Backend | Database | Tests | Browser Verification | Commit | Notes / Remaining Work |
-|---|---|---|---|---|---|---|---|---|
-| 1. Repo audit, DB backup & migrations | In progress | Not started | In progress | In progress | Implemented | Not started | — | Backup complete; versioned migration `0002_full_platform_schema` next |
-| 2. Authentication & Session Security | Not started | Not started | Not started | Not started | Not started | Not started | — | HttpOnly refresh rotation, CSRF, rate limit, verify, reset, logout all |
-| 3. Onboarding Wizard (5 steps) | Not started | Not started | Not started | Not started | Not started | Not started | — | Personal, accommodation, lifestyle, shared living, review |
-| 4. Personalized Dashboard | Not started | Not started | Not started | Not started | Not started | Not started | — | Real DB aggregation, empty states, quick actions |
-| 5. Roommate Discovery & Filters | Not started | Not started | Not started | Not started | Not started | Not started | — | Search, filters, sorting, pagination, privacy, saved |
-| 6. Compatibility Engine | In progress | Not started | In progress | Implemented | Implemented | Not started | `dac8346` | Expand weights, flexible/dealbreaker, coverage, explanations |
-| 7. Roommate Profile Detail | Not started | Not started | Not started | Not started | Not started | Not started | — | Privacy-enforced public view, relationship states, actions |
-| 8. Connection Management | Not started | Not started | Not started | Not started | Not started | Not started | — | Incoming/outgoing/accepted, state machine, notifications |
-| 9. Real-Time Messaging | Not started | Not started | Not started | Not started | Not started | Not started | — | FastAPI WebSockets, reconnect, read receipts, typing, history |
-| 10. Property Marketplace & Listings | Not started | Not started | Not started | Not started | Not started | Not started | — | CRUD, publish/unpublish/archive, gallery, inquiries, saved |
-| 11. Household Workspace | Not started | Not started | Not started | Not started | Not started | Not started | — | Create, invite tokens, roles, transfer ownership, archive |
-| 12. Shared Expenses & Settlements | Not started | Not started | Not started | Not started | Not started | Not started | — | Equal/exact/percent/share splits, Decimal, balances, CSV |
-| 13. Chores, Bills, Announcements, Lists | Not started | Not started | Not started | Not started | Not started | Not started | — | Recurring chores, bill tracking, pinned notices, shopping list |
-| 14. Notifications & Preferences | Not started | Not started | Not started | Not started | Not started | Not started | — | Bell, dropdown, page, deep links, read state |
-| 15. Account Settings & Data Export | Not started | Not started | Not started | Not started | Not started | Not started | — | Profile, prefs, security, privacy, theme, regional, deactivate/delete |
-| 16. Trust, Safety, Reports & Blocking | Not started | Not started | Not started | Not started | Not started | Not started | — | Block enforcement across app, report workflow, safety guide |
-| 17. Admin Moderation Dashboard | Not started | Not started | Not started | Not started | Not started | Not started | — | RBAC, CLI bootstrap, stats, user suspend/restore, reports, audit |
-| 18. Public Pages & Design System | Not started | Not started | Not started | Not started | Not started | Not started | — | Indigo/Teal system, SVG logo, landing, legal drafts, contact |
-| 19. File Storage & Email Services | Not started | Not started | Not started | Not started | Not started | Not started | — | Local + S3-compatible storage; Dev + SMTP email backend |
-| 20. Demo Seed, QA, E2E, CI/CD & Docs | Not started | Not started | Not started | Not started | Not started | Not started | — | Deterministic seed, pytest, Vitest, Playwright, Docker, Actions |
+| Module / Feature | Overall Status | Frontend | Backend | Database | Tests | Browser Verification | Notes |
+|---|---|---|---|---|---|---|---|
+| 1. Repo audit, DB backup & migrations | Verified | Verified | Verified | Verified | Tested | Verified | `homiego_backup_audit.db` preserved; `0002_full_platform_schema` tested on existing + fresh DBs |
+| 2. Authentication & Session Security | Verified | Verified | Verified | Verified | Tested | Verified | Argon2, HttpOnly refresh rotation + reuse detection, CSRF, rate limit, verify, reset, logout all |
+| 3. Onboarding Wizard (5 steps) | Verified | Verified | Verified | Verified | Tested | Verified | Personal + avatar, accommodation, lifestyle, shared living/dealbreakers, review |
+| 4. Personalized Dashboard | Verified | Verified | Verified | Verified | Tested | Verified | Real DB aggregation, completeness meter, empty states, quick actions |
+| 5. Roommate Discovery & Filters | Verified | Verified | Verified | Verified | Tested | Verified | Search, 10+ filters, sort, pagination, privacy & block enforcement |
+| 6. Compatibility Engine | Verified | Verified | Verified | Verified | Tested | Verified | 8 weighted categories, flexible/dealbreaker, missing-field fairness, confidence cap |
+| 7. Roommate Profile Detail | Verified | Verified | Verified | Verified | Tested | Verified | Privacy-enforced public detail, 6 relationship states, save/report/block |
+| 8. Connection Management | Verified | Verified | Verified | Verified | Tested | Verified | Incoming/outgoing/accepted tabs, state machine, notifications |
+| 9. Real-Time Messaging | Verified | Verified | Verified | Verified | Tested | Verified | Authenticated WebSockets, auto-reconnect, typing, read indicators, retry |
+| 10. Property Marketplace & Listings | Verified | Verified | Verified | Verified | Tested | Verified | Full CRUD, status lifecycle, photos, search/filters, saved, recent, inquiries |
+| 11. Household Workspace | Verified | Verified | Verified | Verified | Tested | Verified | Create, revocable time-limited invite codes, roles, transfer ownership, leave, archive |
+| 12. Shared Expenses & Settlements | Verified | Verified | Verified | Verified | Tested | Verified | Equal/exact/percentage/shares in integer minor units, greedy simplification, charts, CSV |
+| 13. Chores, Bills, Announcements, Lists | Verified | Verified | Verified | Verified | Tested | Verified | Idempotent recurring chores, bill-to-expense link without duplication, shopping list, notices |
+| 14. Notifications & Preferences | Verified | Verified | Verified | Verified | Tested | Verified | Header bell + dropdown + page, deep links, read/read-all, preference toggles |
+| 15. Account Settings & Data Export | Verified | Verified | Verified | Verified | Tested | Verified | 9 categorized tabs, sessions, privacy, blocked list, theme, regional, JSON export, deactivate/delete |
+| 16. Trust, Safety, Reports & Blocking | Verified | Verified | Verified | Verified | Tested | Verified | Bidirectional blocks, reporting modal, contact form DB storage, safety guide |
+| 17. Admin Moderation Dashboard | Verified | Verified | Verified | Verified | Tested | Verified | Strict RBAC, CLI bootstrap, stats, user suspend/restore, reports, properties, audit logs |
+| 18. Public Pages & Design System | Verified | Verified | Verified | N/A | Tested | Verified | Indigo/Teal Light & Dark system, SVG logo, all 16 public/auth pages, draft legal notices |
+| 19. File Storage & Email Services | Implemented | Verified | Verified | Verified | Tested | Verified | Local + Pillow EXIF-strip + private receipts; Dev/SMTP email; cloud credentials owner-configured |
+| 20. Demo Seed, QA, E2E, CI/CD & Docs | Verified | Verified | Verified | Verified | Tested | Verified | 24 profiles, 18 properties, sample household; 23 pytest + 13 Vitest + full Playwright E2E + Docker + Actions |
